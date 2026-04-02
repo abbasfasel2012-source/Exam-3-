@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cylinder & Sphere Quiz - ثانوية الذرى</title>
+    <style>
+        :root { --primary: #1e40af; --success: #059669; --error: #dc2626; --bg: #f8fafc; }
+        /* منع تحديد النص والنسخ بالكامل */
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding: 0; padding-top: 70px; display: flex; justify-content: center; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; -ms-user-select: none; user-select: none; }
+        .quiz-container { background: #fff; width: 95%; max-width: 800px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-top: 12px solid var(--primary); margin-bottom: 20px; }
+        
+        #timer-bar { position: fixed; top: 0; left: 0; width: 100%; background: var(--primary); color: #fff; text-align: center; padding: 15px 0; font-weight: bold; z-index: 10000; display: none; font-size: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        
+        .header { padding: 20px; border-bottom: 2px solid #e2e8f0; text-align: center; }
+        .header-top { display: flex; justify-content: space-between; font-size: 13px; color: #475569; margin-bottom: 10px; font-weight: bold; }
+        .header-center h1 { color: var(--primary); font-size: 20px; margin: 10px 0; }
+        
+        .content { padding: 20px; }
+        .form-group { margin-bottom: 15px; text-align: right; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #334155; }
+        input[type="text"], select { width: 100%; padding: 14px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 16px; -webkit-appearance: none; background: #fff; }
+        
+        .q-box { background: #f1f5f9; padding: 15px; border-radius: 12px; margin-bottom: 25px; border-left: 6px solid var(--primary); direction: ltr; text-align: left; }
+        .q-text { font-weight: bold; font-size: 18px; display: block; margin-bottom: 15px; color: #1e293b; line-height: 1.4; }
+        .opt-label { display: block; padding: 14px; background: #fff; margin-bottom: 8px; border-radius: 8px; cursor: pointer; border: 1px solid #e2e8f0; transition: 0.2s; direction: ltr; }
+        
+        .btn { width: 100%; padding: 18px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; -webkit-appearance: none; }
+        .btn:active { transform: scale(0.98); opacity: 0.9; }
+        .btn:disabled { background: #94a3b8; }
+        
+        .footer-name { text-align: center; padding: 20px; font-weight: bold; color: #64748b; font-size: 14px; }
+        .correct-ans { background: #d1fae5 !important; border-color: var(--success) !important; color: #065f46; }
+        .wrong-ans { background: #fee2e2 !important; border-color: var(--error) !important; color: #991b1b; }
+    </style>
+</head>
+<body>
+
+<div id="timer-bar">الوقت المتبقي: <span id="time">25:00</span></div>
+
+<div class="quiz-container" id="quizApp">
+    <div class="header" id="mainHeader">
+        <div class="header-top">
+            <div>مديرية تربية كربلاء المقدسة</div>
+            <div>ثانوية الذرى الذكية للمتميزين</div>
+        </div>
+        <div class="header-center">
+            <h1>امتحان الكتروني لمادة الرياضيات</h1>
+            <p style="color: #64748b; font-weight: bold;">Cylinder & Sphere Quiz</p>
+        </div>
+    </div>
+
+    <div class="content" id="step1">
+        <div class="form-group"><label>الاسم الرباعي:</label><input type="text" id="name" placeholder="اكتب اسمك هنا..."></div>
+        <div class="form-group">
+            <label>الصف:</label>
+            <select id="grade"><option value="">-- اختر الصف --</option><option>الأول</option><option>الثاني</option><option>الثالث</option><option>الرابع</option><option>الخامس</option><option>السادس</option></select>
+        </div>
+        <div class="form-group">
+            <label>الشعبة:</label>
+            <select id="section"><option value="">-- اختر الشعبة --</option><option>أ</option><option>ب</option><option>ج</option><option>د</option></select>
+        </div>
+        <button class="btn" id="startBtn" type="button">بدء الاختبار</button>
+    </div>
+
+    <div class="content" id="step2" style="display:none;">
+        <div id="quizForm"></div>
+        <button class="btn" id="submitBtn" type="button">إرسال الإجابات</button>
+        <div id="loader" style="display:none; text-align:center; font-weight:bold; margin-top:10px; color: var(--primary);">جاري معالجة الإرسال...</div>
+    </div>
+
+    <div class="footer-name">الاستاذ محمد سمير الخفاف</div>
+</div>
+
+<script>
+    // --- إعدادات الحماية ---
+    document.addEventListener('contextmenu', function(e) { e.preventDefault(); }); // حظر الكليك يمين
+    document.addEventListener('keydown', function(e) {
+        if(e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key === 'I') || (e.ctrlKey && e.key === 'c')) e.preventDefault();
+    });
+
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwcUcS_gn8D7BazBfK0NRTg9c49x4v2q-ZudTdb4S55j-SX0c9pPXV3iPFh-idYYJOT/exec";
+    var LOCK_KEY = "cylinder_sphere_quiz_01"; 
+    var timeLeft = 25 * 60; // 25 دقيقة
+    var timerId;
+    var isExamActive = false;
+    var warnings = 0;
+
+    // الأسئلة المشفرة
+    var qData = [
+        { q: "Find the volume of a right circular cylinder if its base radius is 3 cm and its height is 5 cm.", o: ["15π cm³", "30π cm³", "45π cm³", "90π cm³"], x: 0x41 },
+        { q: "A right circular cylinder has a radius of 4 cm and a height of 10 cm. What is its lateral area?", o: ["40π cm²", "80π cm²", "120π cm²", "160π cm²"], x: 0x30 },
+        { q: "Calculate the total area of a right circular cylinder with a radius of 2 cm and a height of 8 cm.", o: ["20π cm²", "32π cm²", "40π cm²", "48π cm²"], x: 0x41 },
+        { q: "Find the surface area of a sphere which has a radius of 5 cm.", o: ["25π cm²", "50π cm²", "100π cm²", "125π cm²"], x: 0x41 },
+        { q: "Calculate the volume of a sphere with a radius of 3 cm.", o: ["12π cm³", "27π cm³", "36π cm³", "108π cm³"], x: 0x41 },
+        { q: "If a hemisphere (half of a sphere) has a radius of 6 cm, what is its volume?", o: ["72π cm³", "144π cm³", "216π cm³", "288π cm³"], x: 0x30 },
+        { q: "A spherical dump has a surface area of 36π cm². Find its radius.", o: ["3 cm", "6 cm", "9 cm", "18 cm"], x: 0x1F },
+        { q: "A cylindrical container has a volume of 200π cm³ and a base radius of 5 cm. What is its height?", o: ["4 cm", "8 cm", "10 cm", "20 cm"], x: 0x30 },
+        { q: "A cylindrical beaker has a volume of 128π cm³ and a height of 8 cm. Find its lateral area. (Hint: Find the radius first)", o: ["32π cm²", "64π cm²", "128π cm²", "256π cm²"], x: 0x30 },
+        { q: "If the ratio of the volume of two spheres is 27/8, find the ratio between their two surface areas.", o: ["3/2", "9/4", "27/8", "81/16"], x: 0x30 },
+        { q: "If the radius of the first sphere is 2 cm and the radius of the second sphere is 4 cm, what is the ratio of their volumes?", o: ["1/2", "1/4", "1/8", "1/16"], x: 0x41 },
+        { q: "A small box for saving money was made as a cylinder. Its base radius is 3 cm and its height is 4 cm, which is topped by a hemisphere. Calculate the total volume of this box.", o: ["36π cm³", "45π cm³", "54π cm³", "72π cm³"], x: 0x41 },
+        { q: "A lead-made sphere has a radius of 4 cm. It is melted to make small spheres. If the radius of each small sphere is 1 cm, calculate the total number of small spheres generated.", o: ["4 spheres", "16 spheres", "32 spheres", "64 spheres"], x: 0x52 },
+        { q: "A plastic sphere has an initial radius of 2 cm. It was painted, and the thickness of the painting is 1 cm. Calculate the new volume of the sphere after painting.", o: ["12π cm³", "18π cm³", "36π cm³", "108π cm³"], x: 0x41 },
+        { q: "Find the radius of a sphere which has a volume equal to 288π cm³.", o: ["4 cm", "6 cm", "8 cm", "12 cm"], x: 0x30 }
+    ];
+
+    var activeQuestions = [];
+
+    // --- نظام المراقبة الذكي ---
+    document.addEventListener("visibilitychange", function() {
+        if (isExamActive && document.hidden) {
+            warnings++;
+            if(warnings >= 3) {
+                alert("⚠️ إنذار نهائي: تم سحب الورقة تلقائياً بسبب تكرار الخروج من شاشة الامتحان.");
+                submitQuiz();
+            } else {
+                alert("⚠️ إنذار (" + warnings + " من 3): يمنع الخروج من صفحة الامتحان! في حال الوصول لـ 3 إنذارات سيتم إرسال إجاباتك وإعطائك صفر.");
+            }
+        }
+    });
+
+    // دالة خلط المصفوفات (للعشوائية)
+    function shuffleArray(array) {
+        var currentIndex = array.length, randomIndex;
+        while (currentIndex != 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            var temp = array[currentIndex];
+            array[currentIndex] = array[randomIndex];
+            array[randomIndex] = temp;
+        }
+        return array;
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        var isLocked = false;
+        try { if (localStorage.getItem(LOCK_KEY)) isLocked = true; } catch(e) {}
+
+        if (isLocked) {
+            document.getElementById("quizApp").innerHTML = '<div style="padding:50px; text-align:center; color:red; font-weight:bold; font-size:22px;">لقد أتممت هذا الامتحان مسبقاً!</div>';
+            return;
+        }
+        var startBtn = document.getElementById("startBtn");
+        if(startBtn) startBtn.addEventListener("click", startQuiz);
+        var submitBtn = document.getElementById("submitBtn");
+        if(submitBtn) submitBtn.addEventListener("click", handleManualSubmit);
+    });
+
+    function startQuiz() {
+        var n = document.getElementById("name").value.replace(/^\s+|\s+$/g, '');
+        var g = document.getElementById("grade").value;
+        var s = document.getElementById("section").value;
+        
+        if (n === "" || g === "" || s === "") { alert("يرجى ملء جميع الحقول للبدء."); return; }
+        
+        document.getElementById("step1").style.display = "none";
+        document.getElementById("step2").style.display = "block";
+        document.getElementById("timer-bar").style.display = "block";
+        
+        prepareAndRenderQuestions();
+        isExamActive = true;
+        startTimer();
+        window.scrollTo(0,0);
+    }
+
+    function prepareAndRenderQuestions() {
+        // فك التشفير محلياً وخلط الأسئلة والخيارات
+        for(var i=0; i<qData.length; i++) {
+            var origCorrectIdx = (qData[i].x - 0x1F) / 0x11;
+            var correctText = qData[i].o[origCorrectIdx];
+            
+            var shuffledOpts = shuffleArray(qData[i].o.slice());
+            
+            activeQuestions.push({
+                q: qData[i].q,
+                opts: shuffledOpts,
+                cTxt: correctText
+            });
+        }
+        activeQuestions = shuffleArray(activeQuestions);
+
+        var container = document.getElementById("quizForm");
+        var html = "";
+        for(var k=0; k<activeQuestions.length; k++) {
+            var qBlock = activeQuestions[k];
+            html += '<div class="q-box" id="q-container-'+k+'"><span class="q-text">Q'+(k+1)+': '+qBlock.q+'</span>';
+            for(var j=0; j<qBlock.opts.length; j++) {
+                html += '<label class="opt-label" id="l-'+k+'-'+j+'"><input type="radio" name="q'+k+'" value="'+j+'"> '+qBlock.opts[j]+'</label>';
+            }
+            html += '</div>';
+        }
+        container.innerHTML = html;
+    }
+
+    function startTimer() {
+        timerId = setInterval(function() {
+            timeLeft--;
+            var mins = Math.floor(timeLeft / 60);
+            var secs = timeLeft % 60;
+            document.getElementById("time").innerText = mins + ":" + (secs < 10 ? '0' : '') + secs;
+            if (timeLeft <= 0) { clearInterval(timerId); submitQuiz(); }
+        }, 1000);
+    }
+
+    function handleManualSubmit() {
+        var answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        if (answered < activeQuestions.length) { 
+            alert("عذراً! يجب الإجابة على جميع الأسئلة قبل الإرسال."); return; 
+        }
+        submitQuiz();
+    }
+
+    function submitQuiz() {
+        isExamActive = false; // إيقاف المراقبة
+        clearInterval(timerId);
+        document.getElementById("submitBtn").disabled = true;
+        document.getElementById("loader").style.display = "block";
+
+        var score = 0; 
+        var resArr = [];
+        
+        for(var i=0; i<activeQuestions.length; i++) {
+            var qBlock = activeQuestions[i];
+            var sel = document.querySelector('input[name="q'+i+'"]:checked');
+            var valIdx = sel ? parseInt(sel.value) : -1;
+            var userText = valIdx !== -1 ? qBlock.opts[valIdx] : "";
+            
+            var currentCorrectIdx = qBlock.opts.indexOf(qBlock.cTxt);
+
+            if (userText === qBlock.cTxt) score += 2; // الدرجة من 2
+            
+            resArr.push({qIdx: i, userAns: valIdx, correctAns: currentCorrectIdx});
+        }
+
+        var d = new Date();
+        var dateString = d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate() + " " + d.getHours() + ":" + d.getMinutes();
+
+        var payload = {
+            name: document.getElementById("name").value,
+            grade: document.getElementById("grade").value,
+            section: document.getElementById("section").value,
+            score: score + " / 30",
+            timestamp: dateString
+        };
+
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", SCRIPT_URL, true);
+        xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
+        
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                try { localStorage.setItem(LOCK_KEY, "true"); } catch(e) {}
+                showFeedback(score, resArr);
+            }
+        };
+        xhr.onerror = function() {
+            try { localStorage.setItem(LOCK_KEY, "true"); } catch(e) {}
+            showFeedback(score, resArr);
+        };
+        xhr.send(JSON.stringify(payload));
+    }
+
+    function showFeedback(score, resArr) {
+        document.getElementById("timer-bar").style.display = "none";
+        document.getElementById("step2").style.display = "block";
+        document.getElementById("submitBtn").style.display = "none";
+        document.getElementById("loader").style.display = "none";
+        
+        for(var k=0; k<resArr.length; k++) {
+            var res = resArr[k];
+            var qBox = document.getElementById('q-container-'+res.qIdx);
+            
+            if (res.userAns !== -1) {
+                var userLabel = document.getElementById('l-'+res.qIdx+'-'+res.userAns);
+                if (res.userAns === res.correctAns) {
+                    userLabel.className += " correct-ans";
+                } else {
+                    userLabel.className += " wrong-ans";
+                    document.getElementById('l-'+res.qIdx+'-'+res.correctAns).className += " correct-ans";
+                }
+            } else {
+                document.getElementById('l-'+res.qIdx+'-'+res.correctAns).className += " correct-ans";
+            }
+        }
+
+        window.scrollTo(0,0);
+        document.getElementById("mainHeader").innerHTML = 
+            '<div style="text-align:center; padding:20px; background:#dcfce7; border-radius:12px; margin-top:10px;">' +
+                '<h2 style="color:#166534; margin:0;">تم إرسال إجابتك</h2>' +
+                '<p style="font-size:24px; font-weight:bold; margin:10px 0;">الدرجة: ' + score + ' من 30</p>' +
+                '<p style="font-size:14px;">راجع أخطاءك باللون الأحمر، والصواب باللون الأخضر.</p>' +
+            '</div>';
+    }
+</script>
+</body>
+</html>
